@@ -1,9 +1,10 @@
-# Vendored from https://github.com/matomo-org/docker (commit d27aefa, apache/Dockerfile,
-# Matomo 5.14.2). Changes: the LoginLdap plugin and ns8-update-code are added (see
+# Vendored from https://github.com/matomo-org/docker (apache/Dockerfile, Matomo 6.0.0).
+# Changes: the LoginLdap plugin and ns8-update-code are added (see
 # below), pecl downloads are retried (pecl.php.net is flaky), and
 # the PHP base image is pinned to 8.4.27, the release with the
-# PHP2Shell fix (CVE-2026-109618/109619). The official matomo 5.14.2 images are not
-# on Docker Hub yet; switch back to docker.io/library/matomo once they are.
+# PHP2Shell fix (CVE-2026-109618/109619). The official matomo:6.0.0 images exist on
+# Docker Hub, but we keep this self-built image to pin that CVE-fixed PHP base and to
+# add the LoginLdap plugin and ns8-update-code.
 FROM docker.io/library/php:8.4.27-apache@sha256:a0b75cee7023ba2c127138dcad2ecc6ec7e09435534645e70450f29f24ea2a5a
 
 ENV PHP_MEMORY_LIMIT=256M
@@ -69,7 +70,7 @@ RUN { \
 		echo 'opcache.fast_shutdown=1'; \
 	} > /usr/local/etc/php/conf.d/opcache-recommended.ini
 
-ENV MATOMO_VERSION 5.14.2
+ENV MATOMO_VERSION 6.0.0
 
 RUN set -ex; \
 	fetchDeps=" \
@@ -96,8 +97,8 @@ RUN set -ex; \
 	apt-get dist-clean
 
 # NS8: the LoginLdap plugin, for the login with a user domain or LDAP server
-ENV LOGINLDAP_VERSION 5.2.9
-ENV LOGINLDAP_SHA256 95b16b9c125eea1ba4498883be89c70a4105e4e1d896af2accacc3103c4e0f8a
+ENV LOGINLDAP_VERSION 6.0.8
+ENV LOGINLDAP_SHA256 b20333f547f5ce11e1848f6c89a29306ad9fa483dd61c6e9d4289e88ed1b1330
 RUN set -ex; \
 	curl -fsSL -o loginldap.tar.gz \
 		"https://github.com/matomo-org/plugin-LoginLdap/archive/refs/tags/${LOGINLDAP_VERSION}.tar.gz"; \
