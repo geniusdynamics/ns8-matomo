@@ -1,0 +1,52 @@
+#!/bin/bash
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# The matomo_plugins and matomo_logs volumes used to be mounted without an
+# SELinux relabel flag. Content a container wrote there at runtime (a plugin
+# uploaded through the UI, a plugin installed from the filesystem, a restore)
+# kept the MCS category pair of the writing container instance, e.g.
+# container_file_t:s0:c600,c874. After the pod is recreated the new instance
+# runs with a different pair and, under SELinux in enforcing mode, can no
+# longer read or overwrite that content: ns8-update-code then fails to replace
+# a bundled plugin (this is how LoginLdap was left on an incompatible version
+# during the Matomo 5 -> 6 upgrade).
+#
+# matomo-app.service now mounts both volumes with ":z", which labels them
+# container_file_t:s0 (no categories), reachable from any instance. podman
+# applies that flag to a named volume only when it first mounts it, so this
+# step flattens the categories of EXISTING volumes once, the same way the
+# manual fix "chcon -R -l s0" did. It is idempotent and safe to repeat.
+#
+# restorecon is deliberately not used: a rootless volume lives under the user
+# home, whose default file context is not container_file_t, so restorecon
+# would assign the wrong type. chcon -l changes only the MCS level and keeps
+# the existing type.
+
+set -e
+
+# Redirect any output to the journal (stderr)
+exec 1>&2
+
+# Nothing to do where SELinux is not enforcing (chcon would be unavailable or
+# a no-op); never fail the update because of the relabel.
+if ! command -v selinuxenabled >/dev/null 2>&1 || ! selinuxenabled; then
+    echo "SELinux not enabled, skipping the volume relabel"
+    exit 0
+fi
+
+for volume in matomo_plugins matomo_logs; do
+    mountpoint=$(podman volume inspect "${volume}" --format '{{.Mountpoint}}' 2>/dev/null) || mountpoint=""
+    if [ -z "${mountpoint}" ] || [ ! -d "${mountpoint}" ]; then
+        echo "volume ${volume} has no mountpoint yet, skipping"
+        continue
+    fi
+    if chcon -R -l s0 "${mountpoint}"; then
+        echo "relabelled ${volume} (${mountpoint}) to s0"
+    else
+        echo "could not relabel ${volume} (${mountpoint}); the :z mount flag still applies on the next container start"
+    fi
+done
