@@ -16,7 +16,7 @@ reponame="matomo"
 # Node.js 25+ no longer ships Corepack, install it from npm
 # renovate: datasource=npm packageName=corepack
 corepack_version=0.36.0
-mariadb_image="docker.io/docker.io/library/mariadb:10.11.19@sha256:ab2006938ed319f467ea98b3bb6c944757c2f10b953b3038a8a8113bd81e1b75:10.11.20"
+mariadb_image="docker.io/docker.io/library/mariadb:10.11.19:10.11.20:10.11.20"
 
 # Matomo application image, built from the official matomo-org/docker build
 # files (vendored in matomo/) on a patched PHP base image. Exposed to the
