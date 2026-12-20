@@ -1,11 +1,12 @@
 # Vendored from https://github.com/matomo-org/docker (apache/Dockerfile, Matomo 6.0.0).
 # Changes: the LoginLdap plugin and ns8-update-code are added (see
 # below), pecl downloads are retried (pecl.php.net is flaky), and
-# the PHP base image is pinned to 8.4.27, the release with the
-# PHP2Shell fix (CVE-2026-109618/109619). The official matomo:6.0.0 images exist on
-# Docker Hub, but we keep this self-built image to pin that CVE-fixed PHP base and to
-# add the LoginLdap plugin and ns8-update-code.
-FROM docker.io/library/php:8.4.27-apache@sha256:a0b75cee7023ba2c127138dcad2ecc6ec7e09435534645e70450f29f24ea2a5a
+# the PHP base image is pinned to 8.4.29, the 17 Dec 2026 security release
+# (keeps the PHP2Shell fix CVE-2026-109618/109619 and adds the December CVE
+# round, incl. CVE-2026-129289 php-fpm request smuggling). The official
+# matomo:6.0.0 images exist on Docker Hub, but we keep this self-built image to
+# pin that CVE-fixed PHP base and to add the LoginLdap plugin and ns8-update-code.
+FROM docker.io/library/php:8.4.29-apache@sha256:54b559e39b20e078bd045e26a7b356aa16a04de3c34df7a22241120353d0d3fd
 
 ENV PHP_MEMORY_LIMIT=256M
 
