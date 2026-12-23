@@ -30,6 +30,16 @@ file_env 'MATOMO_DATABASE_USERNAME'
 file_env 'MATOMO_DATABASE_PASSWORD'
 file_env 'MATOMO_DATABASE_DBNAME'
 
+# NS8: /tmp is a persisted bind mount (state/config on the host), so it shadows
+# the image's own /tmp and keeps whatever permissions the host directory has
+# (observed 0755 on one host). Matomo uploads a plugin through the UI into
+# sys_get_temp_dir() (/tmp) before extracting it, which fails when /tmp is not
+# world-writable. Restore the sticky, world-writable permissions a plain /tmp
+# has, on every start, so the fix also survives a restore of the directory.
+if [ "$(id -u)" = '0' ] && [ -d /tmp ]; then
+	chmod 1777 /tmp || true
+fi
+
 if [ ! -e matomo.php ]; then
 	uid="$(id -u)"
 	gid="$(id -g)"
